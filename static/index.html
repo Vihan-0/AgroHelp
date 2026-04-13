@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgroHelp — Smart Farming Assistant</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    .login-wrap {
+      max-width: 980px;
+      margin: 28px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 720px) { .login-wrap { grid-template-columns: 1fr; } }
+
+    .hero-banner {
+      background: linear-gradient(160deg, var(--green-800), var(--green-600));
+      color: #fff;
+      padding: 24px 22px;
+      border-radius: var(--radius-lg);
+      margin-bottom: 16px;
+    }
+    .hero-banner h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 22px;
+      margin-bottom: 6px;
+    }
+    .hero-banner p { font-size: 13px; opacity: .85; line-height: 1.6; }
+
+    .steps-guide {
+      background: var(--amber-50);
+      border: 1.5px solid #ffe082;
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      font-size: 13px;
+      color: var(--soil-400);
+      margin-bottom: 16px;
+    }
+    .steps-guide ol { margin-left: 20px; margin-top: 6px; }
+    .steps-guide li { margin-bottom: 5px; }
+
+    #map {
+      width: 100%;
+      height: 380px;
+      border-radius: var(--radius);
+      border: 2px solid var(--green-100);
+    }
+
+    .search-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .search-row input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1.5px solid #cfd8dc;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-family: 'DM Sans', sans-serif;
+      transition: border-color .2s;
+    }
+    .search-row input:focus { outline: none; border-color: var(--green-500); }
+
+    .coord-box {
+      background: var(--green-pale);
+      border: 1px solid var(--green-100);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--green-700);
+      margin-top: 10px;
+      min-height: 38px;
+    }
+  </style>
+</head>
+<body>
+
+<header class="page-header">
+  <div class="logo">
+    <div class="logo-icon">🌱</div>
+    <div>
+      <h1 data-i18n="appName">AgroHelp</h1>
+      <p data-i18n="appTagline">Smart Farming Assistant</p>
+    </div>
+  </div>
+</header>
+
+<div class="login-wrap">
+
+  <!-- LEFT: Login form -->
+  <div style="display:flex;flex-direction:column;gap:14px;">
+
+    <div class="hero-banner">
+      <h2 data-i18n="loginTitle">Welcome, Farmer! 👋</h2>
+      <p data-i18n="loginSubtitle">Complete all 3 steps to access your dashboard.</p>
+    </div>
+
+    <div class="steps-guide">
+      <strong>📋 3 steps to get started:</strong>
+      <ol>
+        <li><strong>Step 1</strong> — Enter your name &amp; click <em>Save My Info</em></li>
+        <li><strong>Step 2</strong> — Search your village/city on the map &amp; pin it</li>
+        <li><strong>Step 3</strong> — Click <em>Save This Location</em>, then go to Dashboard</li>
+      </ol>
+    </div>
+
+    <!-- STEP 1: Details -->
+    <div class="card">
+      <div class="card-title">👤 <span data-i18n="step1Title">Step 1 — Your Details</span></div>
+
+      <div class="form-group">
+        <label data-i18n="yourName">Your Name *</label>
+        <input type="text" id="name-input" data-i18n-ph="namePlaceholder"
+               placeholder="e.g. Ramesh Kumar" autocomplete="name" />
+      </div>
+
+      <div class="form-group">
+        <label data-i18n="language">Preferred Language</label>
+        <select id="lang-select">
+          <option value="en">English</option>
+          <option value="hi">Hindi / हिन्दी</option>
+          <option value="mr">Marathi / मराठी</option>
+          <option value="pa">Punjabi / ਪੰਜਾਬੀ</option>
+          <option value="ta">Tamil / தமிழ்</option>
+          <option value="te">Telugu / తెలుగు</option>
+          <option value="kn">Kannada / ಕನ್ನಡ</option>
+          <option value="gu">Gujarati / ગુજરાતી</option>
+          <option value="bn">Bengali / বাংলা</option>
+        </select>
+      </div>
+
+      <button class="btn btn-green btn-full" id="save-user-btn" data-i18n="saveInfo">
+        💾 Save My Info
+      </button>
+      <div id="user-msg" class="mt-8"></div>
+    </div>
+
+    <!-- STEP 3: Dashboard -->
+    <div id="dash-section" class="hidden">
+      <a href="/dashboard" class="btn btn-dark btn-full btn-lg"
+         style="text-decoration:none;text-align:center;">
+        <span data-i18n="goDashboard">🚀 Go to Dashboard →</span>
+      </a>
+    </div>
+
+  </div><!-- /left -->
+
+  <!-- RIGHT: Map -->
+  <div style="display:flex;flex-direction:column;gap:12px;">
+    <div class="card" style="padding:16px;">
+      <div class="card-title">🗺️ <span data-i18n="step2Title">Step 2 & 3 — Find & Save Your Farm</span></div>
+
+      <div class="search-row">
+        <input type="text" id="location-search" data-i18n-ph="searchPlaceholder"
+               placeholder="Type your village or city" />
+        <button class="btn btn-green btn-sm" id="search-btn" data-i18n="searchBtn">🔍 Search</button>
+      </div>
+      <div id="search-msg" class="hidden mt-8"></div>
+
+      <div id="map" style="height:380px;"></div>
+
+      <div class="coord-box" id="coord-display" data-i18n="clickMap">
+        📍 Click anywhere on the map to drop your farm pin
+      </div>
+
+      <button class="btn btn-amber btn-full mt-12" id="save-loc-btn" disabled>
+        <span data-i18n="saveLocation">📌 Save This Location (Step 3)</span>
+      </button>
+      <div id="loc-msg" class="mt-8"></div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/js/i18n.js"></script>
+<script src="/static/js/auth.js"></script>
+<script src="/static/js/map.js"></script>
+
+<!-- Auto-show dash button if already logged in with location -->
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    if (localStorage.getItem("user_id") && localStorage.getItem("lat")) {
+      document.getElementById("dash-section").classList.remove("hidden");
+    }
+    // Update page language on lang change
+    document.getElementById("lang-select").addEventListener("change", function () {
+      localStorage.setItem("lang", this.value);
+      applyTranslations();
+    });
+  });
+</script>
+</body>
+</html>

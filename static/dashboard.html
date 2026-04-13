@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgroHelp — Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+
+  <style>
+    .dash-body { max-width: 1120px; margin: 24px auto; padding: 0 16px; }
+
+    /* Feature hub grid */
+    .feature-hub {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .feature-card.analytics { border-top: 3px solid var(--green-500); }
+    .feature-card.chatbot   { border-top: 3px solid var(--blue-500); }
+    .feature-card.sms       { border-top: 3px solid var(--amber-500); }
+    .feature-card.waste     { border-top: 3px solid var(--soil-400); }
+
+    .feature-card.analytics .feat-icon { background: var(--green-50);  }
+    .feature-card.chatbot   .feat-icon { background: var(--blue-50);   }
+    .feature-card.sms       .feat-icon { background: var(--amber-100); }
+    .feature-card.waste     .feat-icon { background: var(--soil-100);  }
+
+    /* Analytics section */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+    }
+    .card-wide { grid-column: 1 / -1; }
+
+    /* User welcome bar */
+    .welcome-bar {
+      background: linear-gradient(135deg, var(--green-900) 0%, var(--green-700) 100%);
+      color: #fff;
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .welcome-bar h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 22px;
+      margin-bottom: 3px;
+    }
+    .welcome-bar p { font-size: 13px; opacity: .8; }
+    .welcome-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+    .meta-chip {
+      background: rgba(255,255,255,.15);
+      border: 1px solid rgba(255,255,255,.25);
+      color: #fff;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+
+<header class="page-header">
+  <div class="logo">
+    <div class="logo-icon">🌱</div>
+    <div>
+      <h1 data-i18n="appName">AgroHelp</h1>
+      <p data-i18n="appTagline">Smart Farming Assistant</p>
+    </div>
+  </div>
+  <nav class="nav-links">
+    <a href="/dashboard" class="header-link active" data-i18n="navDashboard">Dashboard</a>
+    <a href="/chatbot"   class="header-link" data-i18n="navChatbot">AI Assistant</a>
+    <a href="/sms"       class="header-link" data-i18n="navSMS">SMS Alerts</a>
+    <a href="/waste"     class="header-link" data-i18n="navWaste">Waste Classifier</a>
+    <button onclick="logout()" class="header-link" style="border:none;cursor:pointer;"
+            data-i18n="navLogout">Logout</button>
+  </nav>
+</header>
+
+<div class="dash-body">
+
+  <!-- Welcome bar -->
+  <div class="welcome-bar">
+    <div>
+      <h2 id="welcome-name">Welcome, Farmer! 🌿</h2>
+      <p id="location-info">Loading your farm details…</p>
+    </div>
+    <div class="welcome-meta" id="welcome-meta"></div>
+  </div>
+
+  <!-- No-location warning -->
+  <div id="no-location-banner" class="banner banner-warn hidden">
+    ⚠️ <strong>No farm location found!</strong>
+    Weather and soil data need your location.
+    <a href="/">← Go back to Login and complete Step 2 & 3</a>
+  </div>
+
+  <!-- ── FEATURE NAVIGATION HUB ─────────────────────────────── -->
+  <div class="section-label">QUICK NAVIGATION</div>
+  <div class="feature-hub">
+
+    <a href="/dashboard" class="feature-card analytics" style="text-decoration:none;">
+      <div class="feat-icon">📊</div>
+      <div class="feat-title" data-i18n="analytics">Analytics</div>
+      <div class="feat-desc" data-i18n="analyticsDesc">Live weather, soil health & crop recommendations</div>
+    </a>
+
+    <a href="/chatbot" class="feature-card chatbot" style="text-decoration:none;">
+      <div class="feat-icon">🤖</div>
+      <div class="feat-title" data-i18n="chatbot">AI Assistant</div>
+      <div class="feat-desc" data-i18n="chatbotDesc">Ask about crops, pests & farming advice</div>
+    </a>
+
+    <a href="/sms" class="feature-card sms" style="text-decoration:none;">
+      <div class="feat-icon">📱</div>
+      <div class="feat-title" data-i18n="smsAlerts">SMS Alerts</div>
+      <div class="feat-desc" data-i18n="smsDesc">Subscribe to farm advisory messages</div>
+    </a>
+
+    <a href="/waste" class="feature-card waste" style="text-decoration:none;">
+      <div class="feat-icon">♻️</div>
+      <div class="feat-title" data-i18n="wasteClassifier">Waste Classifier</div>
+      <div class="feat-desc" data-i18n="wasteDesc">Upload photo to identify & manage farm waste</div>
+    </a>
+
+  </div>
+
+  <!-- ── ANALYTICS SECTION ──────────────────────────────────── -->
+  <div class="section-label">FARM ANALYTICS</div>
+  <div class="analytics-grid">
+
+    <!-- Weather -->
+    <div class="card">
+      <div class="card-title" data-i18n="liveWeather">🌤️ Live Weather</div>
+      <div id="weather-content">
+        <div style="color:var(--text-light);font-size:13px;" data-i18n="loadingWeather">
+          ⏳ Fetching weather…
+        </div>
+      </div>
+    </div>
+
+    <!-- Soil -->
+    <div class="card">
+      <div class="card-title" data-i18n="soilData">🌱 Soil Data</div>
+      <div id="soil-content">
+        <div style="color:var(--text-light);font-size:13px;" data-i18n="loadingSoil">
+          ⏳ Loading soil data…
+        </div>
+      </div>
+    </div>
+
+    <!-- Crop Recommendations -->
+    <div class="card">
+      <div class="card-title" data-i18n="cropRecs">🌾 Crop Recommendations</div>
+      <div id="crop-content">
+        <div style="color:var(--text-light);font-size:13px;" data-i18n="loadingCrops">
+          ⏳ Loading…
+        </div>
+      </div>
+    </div>
+
+    <!-- Smart Alerts -->
+    <div class="card">
+      <div class="card-title" data-i18n="smartAlerts">⚠️ Smart Farm Alerts</div>
+      <div id="alert-content">
+        <div style="color:var(--text-light);font-size:13px;">⏳ Generating alerts…</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="/static/js/i18n.js"></script>
+<script src="/static/js/weather.js"></script>
+<script src="/static/js/soil.js"></script>
+<script src="/static/js/crops.js"></script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const name = localStorage.getItem("user_name") || "Farmer";
+    const lat  = parseFloat(localStorage.getItem("lat"));
+    const lon  = parseFloat(localStorage.getItem("lon"));
+
+    document.getElementById("welcome-name").textContent =
+      `${t("welcome")}, ${name}! 🌿`;
+
+    if (isNaN(lat) || isNaN(lon)) {
+      document.getElementById("no-location-banner").classList.remove("hidden");
+      document.getElementById("location-info").textContent = t("noLocation");
+    } else {
+      document.getElementById("location-info").textContent =
+        `📍 Farm: ${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E`;
+
+      const meta = document.getElementById("welcome-meta");
+      meta.innerHTML = `
+        <span class="meta-chip">📍 ${lat.toFixed(2)}°, ${lon.toFixed(2)}°</span>
+        <span class="meta-chip" id="meta-lang">🌐 ${localStorage.getItem("lang") === "hi" ? "हिन्दी" : "English"}</span>
+      `;
+    }
+  });
+
+  function logout() {
+    localStorage.clear();
+    window.location.href = "/";
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgroHelp — AI Assistant</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+
+  <style>
+    .chat-body { max-width: 860px; margin: 28px auto; padding: 0 16px; }
+
+    .chat-sidebar-info {
+      background: var(--green-pale);
+      border: 1px solid var(--green-100);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      font-size: 13px;
+      color: var(--text-mid);
+      margin-bottom: 16px;
+    }
+    .chat-sidebar-info strong { color: var(--green-700); }
+
+    #chat-messages { height: 460px; }
+
+    .topic-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .topic-chip {
+      background: var(--green-50);
+      border: 1px solid var(--green-200);
+      color: var(--green-700);
+      padding: 5px 13px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .topic-chip:hover { background: var(--green-200); }
+
+    .chat-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 8px;
+      text-align: center;
+    }
+
+    .lang-toggle {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .lang-btn {
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1.5px solid var(--green-200);
+      background: transparent;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--green-700);
+      transition: all .15s;
+    }
+    .lang-btn.active { background: var(--green-600); color: #fff; border-color: var(--green-600); }
+  </style>
+</head>
+<body>
+
+<header class="page-header">
+  <div class="logo">
+    <div class="logo-icon">🌱</div>
+    <div>
+      <h1 data-i18n="appName">AgroHelp</h1>
+      <p data-i18n="appTagline">Smart Farming Assistant</p>
+    </div>
+  </div>
+  <nav class="nav-links">
+    <a href="/dashboard" class="header-link" data-i18n="navDashboard">Dashboard</a>
+    <a href="/chatbot"   class="header-link active" data-i18n="navChatbot">AI Assistant</a>
+    <a href="/sms"       class="header-link" data-i18n="navSMS">SMS Alerts</a>
+    <a href="/waste"     class="header-link" data-i18n="navWaste">Waste Classifier</a>
+    <button onclick="logout()" class="header-link" style="border:none;cursor:pointer;"
+            data-i18n="navLogout">Logout</button>
+  </nav>
+</header>
+
+<div class="chat-body">
+
+  <!-- Context info bar -->
+  <div class="chat-sidebar-info" id="context-bar">
+    <strong>🤖 AI Farm Assistant</strong> — Personalized to your farm context.<br>
+    <span id="context-detail">Loading your farm data…</span>
+  </div>
+
+  <div class="card">
+    <div class="card-title" style="justify-content:space-between;">
+      <span data-i18n="chatTitle">🤖 AI Farm Assistant</span>
+      <div class="lang-toggle">
+        <button class="lang-btn" id="lang-en" onclick="switchLang('en')">EN</button>
+        <button class="lang-btn" id="lang-hi" onclick="switchLang('hi')">हिन्दी</button>
+      </div>
+    </div>
+
+    <div id="chat-messages"></div>
+
+    <!-- Quick topic chips -->
+    <div class="topic-chips" id="topic-chips">
+      <div class="topic-chip" onclick="askTopic('crop disease treatment')">🌿 Crop Disease</div>
+      <div class="topic-chip" onclick="askTopic('irrigation scheduling')">💧 Irrigation</div>
+      <div class="topic-chip" onclick="askTopic('pest control methods')">🐛 Pest Control</div>
+      <div class="topic-chip" onclick="askTopic('fertilizer recommendation')">🌱 Fertilizer</div>
+      <div class="topic-chip" onclick="askTopic('government farming schemes India')">📋 Govt Schemes</div>
+      <div class="topic-chip" onclick="askTopic('soil health improvement')">🏔️ Soil Health</div>
+    </div>
+
+    <div class="chat-input-row mt-12">
+      <input type="text" id="chat-input"
+             data-i18n-ph="chatPlaceholder"
+             placeholder="Ask about crops, pests, weather, soil…" />
+      <button class="btn btn-green" id="chat-send">
+        <span data-i18n="sendBtn">Send</span> ↩
+      </button>
+    </div>
+    <div class="chat-meta">
+      ✅ Uses OpenRouter AI · Falls back to offline answers · Saves crop mentions to your history
+    </div>
+  </div>
+
+</div>
+
+<script src="/static/js/i18n.js"></script>
+<script src="/static/js/weather.js"></script>
+<script src="/static/js/chatbot.js"></script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const name = localStorage.getItem("user_name") || "Farmer";
+    const lat  = parseFloat(localStorage.getItem("lat"));
+    const lon  = parseFloat(localStorage.getItem("lon"));
+    const lang = localStorage.getItem("lang") || "en";
+
+    let details = `Farmer: ${name}`;
+    if (!isNaN(lat) && !isNaN(lon)) details += ` · 📍 ${lat.toFixed(3)}°, ${lon.toFixed(3)}°`;
+    details += ` · 🌐 ${lang === "hi" ? "हिन्दी" : "English"}`;
+    document.getElementById("context-detail").textContent = details;
+
+    // Language toggle highlight
+    document.getElementById(lang === "hi" ? "lang-hi" : "lang-en").classList.add("active");
+  });
+
+  function switchLang(lang) {
+    localStorage.setItem("lang", lang);
+    document.querySelectorAll(".lang-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("lang-" + lang).classList.add("active");
+    applyTranslations();
+    // Refresh page to re-init chatbot with new lang
+    window.location.reload();
+  }
+
+  function askTopic(topic) {
+    const input = document.getElementById("chat-input");
+    if (input) {
+      input.value = topic;
+      document.getElementById("chat-send").click();
+    }
+  }
+
+  function logout() { localStorage.clear(); window.location.href = "/"; }
+</script>
+</body>
+</html>

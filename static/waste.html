@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgroHelp — Waste Classifier</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+  <style>
+    .waste-body { max-width: 860px; margin: 28px auto; padding: 0 16px; }
+
+    #image-preview {
+      max-width: 100%;
+      max-height: 300px;
+      border-radius: var(--radius);
+      border: 2px solid var(--green-200);
+      display: none;
+      margin: 0 auto 14px;
+      object-fit: contain;
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .waste-icon-lg { font-size: 56px; }
+    .waste-label   { font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 700; color: var(--green-700); }
+
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 18px; }
+    .info-block { background: var(--green-pale); border: 1px solid var(--green-100); border-radius: var(--radius-sm); padding: 16px; }
+    .info-block.earn-block { background: var(--amber-50); border-color: #ffe082; }
+    .info-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted); margin-bottom: 8px; }
+    .info-body  { font-size: 13px; color: var(--text-dark); line-height: 1.6; }
+
+    .demo-badge {
+      display: inline-block;
+      background: var(--amber-400);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 4px;
+      margin-left: 8px;
+    }
+
+    .waste-types-guide {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .waste-type-pill {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-mid);
+    }
+    .waste-type-pill .wtp-icon { font-size: 22px; display: block; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+
+<header class="page-header">
+  <div class="logo">
+    <div class="logo-icon">🌱</div>
+    <div>
+      <h1 data-i18n="appName">AgroHelp</h1>
+      <p data-i18n="appTagline">Smart Farming Assistant</p>
+    </div>
+  </div>
+  <nav class="nav-links">
+    <a href="/dashboard" class="header-link" data-i18n="navDashboard">Dashboard</a>
+    <a href="/chatbot"   class="header-link" data-i18n="navChatbot">AI Assistant</a>
+    <a href="/sms"       class="header-link" data-i18n="navSMS">SMS Alerts</a>
+    <a href="/waste"     class="header-link active" data-i18n="navWaste">Waste Classifier</a>
+    <button onclick="logout()" class="header-link" style="border:none;cursor:pointer;"
+            data-i18n="navLogout">Logout</button>
+  </nav>
+</header>
+
+<div class="waste-body">
+
+  <!-- Upload card -->
+  <div class="card mb-16">
+    <div class="card-title" data-i18n="uploadPhoto">📷 Upload a Farm Waste Photo</div>
+
+    <label class="upload-zone" for="file-input">
+      <div class="upload-icon">🌾</div>
+      <p><strong data-i18n="clickChoose">Click here to choose a photo</strong></p>
+      <p style="font-size:13px;color:var(--text-light);">
+        Plastic bag, crop residue, chemical bottle — any farm waste
+      </p>
+      <small style="color:var(--text-muted);">JPG · PNG · WEBP</small>
+      <input type="file" id="file-input" accept="image/*" />
+    </label>
+
+    <img id="image-preview" alt="Waste preview" />
+
+    <button class="btn btn-green btn-full btn-lg" id="classify-btn" disabled>
+      <span data-i18n="classifyBtn">🔍 Classify This Waste</span>
+    </button>
+
+    <div id="loading-msg" class="hidden text-center mt-12">
+      <div class="spinner"></div>
+      <div style="font-size:13px;color:var(--text-light);" data-i18n="analysing">Analysing…</div>
+    </div>
+  </div>
+
+  <!-- What can I classify? -->
+  <div class="card mb-16">
+    <div class="card-title">🗂️ Waste Types the AI Recognises</div>
+    <div class="waste-types-guide">
+      <div class="waste-type-pill"><span class="wtp-icon">🌾</span>Crop Residue</div>
+      <div class="waste-type-pill"><span class="wtp-icon">🍂</span>Organic Waste</div>
+      <div class="waste-type-pill"><span class="wtp-icon">🧴</span>Plastic Waste</div>
+      <div class="waste-type-pill"><span class="wtp-icon">☠️</span>Hazardous Waste</div>
+      <div class="waste-type-pill"><span class="wtp-icon">🗑️</span>Mixed Waste</div>
+      <div class="waste-type-pill"><span class="wtp-icon">❓</span>Unknown</div>
+    </div>
+    <div style="font-size:12px;color:var(--text-muted);margin-top:12px;">
+      Uses your Teachable Machine model (<code>/static/model/</code>).
+      Falls back to demo mode if model files are not found.
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="card hidden" id="results-card">
+    <div class="result-header">
+      <div class="waste-icon-lg" id="result-icon">♻️</div>
+      <div>
+        <div class="waste-label" id="result-type">—</div>
+        <span class="chip" id="conf-badge">—</span>
+        <span class="demo-badge hidden" id="demo-badge">DEMO MODE</span>
+      </div>
+    </div>
+
+    <div style="font-size:12px;color:var(--text-muted);">AI Confidence</div>
+    <div class="conf-bar-track">
+      <div class="conf-bar-fill" id="conf-bar-fill" style="width:0%"></div>
+    </div>
+    <div style="font-size:12px;color:var(--text-muted);text-align:right;" id="conf-pct">0%</div>
+
+    <div class="info-grid" id="info-grid"></div>
+
+    <button class="btn btn-outline btn-full mt-16" id="try-again-btn">
+      <span data-i18n="tryAgain">📷 Classify Another Image</span>
+    </button>
+  </div>
+
+</div>
+
+<script src="/static/js/i18n.js"></script>
+<script src="/static/js/waste.js"></script>
+<script>
+  function logout() { localStorage.clear(); window.location.href = "/"; }
+</script>
+</body>
+</html>

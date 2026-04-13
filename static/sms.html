@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgroHelp — SMS Alerts</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+
+  <style>
+    .sms-body { max-width: 780px; margin: 28px auto; padding: 0 16px; }
+
+    .sms-info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .info-tile {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      text-align: center;
+    }
+    .info-tile .tile-icon { font-size: 28px; margin-bottom: 6px; }
+    .info-tile .tile-val  { font-size: 20px; font-weight: 700; color: var(--green-700); }
+    .info-tile .tile-lbl  { font-size: 12px; color: var(--text-light); margin-top: 3px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .history-item:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+
+<header class="page-header">
+  <div class="logo">
+    <div class="logo-icon">🌱</div>
+    <div>
+      <h1 data-i18n="appName">AgroHelp</h1>
+      <p data-i18n="appTagline">Smart Farming Assistant</p>
+    </div>
+  </div>
+  <nav class="nav-links">
+    <a href="/dashboard" class="header-link" data-i18n="navDashboard">Dashboard</a>
+    <a href="/chatbot"   class="header-link" data-i18n="navChatbot">AI Assistant</a>
+    <a href="/sms"       class="header-link active" data-i18n="navSMS">SMS Alerts</a>
+    <a href="/waste"     class="header-link" data-i18n="navWaste">Waste Classifier</a>
+    <button onclick="logout()" class="header-link" style="border:none;cursor:pointer;"
+            data-i18n="navLogout">Logout</button>
+  </nav>
+</header>
+
+<div class="sms-body">
+
+  <!-- Stats bar -->
+  <div class="sms-info-grid" id="sms-stats">
+    <div class="info-tile">
+      <div class="tile-icon">📱</div>
+      <div class="tile-val" id="stat-subs">—</div>
+      <div class="tile-lbl">Subscriptions</div>
+    </div>
+    <div class="info-tile">
+      <div class="tile-icon">🌾</div>
+      <div class="tile-val" id="stat-crop">—</div>
+      <div class="tile-lbl">Primary Crop</div>
+    </div>
+    <div class="info-tile">
+      <div class="tile-icon">📍</div>
+      <div class="tile-val" id="stat-loc">—</div>
+      <div class="tile-lbl">Farm Location</div>
+    </div>
+  </div>
+
+  <!-- Subscription form -->
+  <div class="card mb-16">
+    <div class="card-title" data-i18n="smsTitle">📱 SMS Alert Subscription</div>
+
+    <p style="font-size:13px;color:var(--text-light);margin-bottom:18px;">
+      Subscribe to receive personalized farm advisory SMS alerts.
+      SMS is <strong>simulated</strong> (printed in terminal + shown below).
+      Add real Twilio credentials in <code>app.py</code> to send actual messages.
+    </p>
+
+    <div class="form-grid">
+      <div class="form-group" style="margin-bottom:0">
+        <label data-i18n="phoneLabel">📞 Phone Number</label>
+        <input type="tel" id="sms-phone" data-i18n-ph="phonePlaceholder"
+               placeholder="+91 9876543210" />
+      </div>
+      <div class="form-group" style="margin-bottom:0">
+        <label data-i18n="cropLabel">🌾 Your Crop</label>
+        <select id="sms-crop">
+          <option value="wheat">Wheat / गेहूं</option>
+          <option value="rice">Rice / चावल</option>
+          <option value="maize">Maize / मक्का</option>
+          <option value="cotton">Cotton / कपास</option>
+          <option value="tomato">Tomato / टमाटर</option>
+          <option value="potato">Potato / आलू</option>
+          <option value="soybean">Soybean / सोयाबीन</option>
+          <option value="groundnut">Groundnut / मूंगफली</option>
+          <option value="general">General / मिश्रित</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom:0">
+        <label data-i18n="langLabel">🌐 Alert Language</label>
+        <select id="sms-lang">
+          <option value="en">English</option>
+          <option value="hi">Hindi / हिन्दी</option>
+          <option value="mr">Marathi / मराठी</option>
+          <option value="pa">Punjabi / ਪੰਜਾਬੀ</option>
+          <option value="ta">Tamil / தமிழ்</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;">
+      <button class="btn btn-green" id="sms-subscribe-btn" data-i18n="subscribeBtn">
+        📲 Subscribe to Alerts
+      </button>
+      <button class="btn btn-outline" id="sms-test-btn" data-i18n="testAlertBtn">
+        🔔 Send Test Alert Now
+      </button>
+    </div>
+    <div id="sms-result"></div>
+  </div>
+
+  <!-- Crop history -->
+  <div class="card">
+    <div class="card-title">🌾 Your Crop History</div>
+    <div id="crop-history-list">
+      <div style="color:var(--text-light);font-size:13px;">Loading your crop history…</div>
+    </div>
+  </div>
+
+</div>
+
+<script src="/static/js/i18n.js"></script>
+<script src="/static/js/sms.js"></script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", async function () {
+    const userId = localStorage.getItem("user_id");
+    const lat    = parseFloat(localStorage.getItem("lat"));
+    const lon    = parseFloat(localStorage.getItem("lon"));
+
+    // Fill stats
+    if (!isNaN(lat) && !isNaN(lon)) {
+      document.getElementById("stat-loc").textContent = `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`;
+    }
+
+    // Load crop history
+    if (userId) {
+      try {
+        const res   = await fetch(`/get_crop_history?user_id=${userId}`);
+        const crops = await res.json();
+        const listEl = document.getElementById("crop-history-list");
+        if (crops.length) {
+          document.getElementById("stat-crop").textContent = crops[0].crop;
+          document.getElementById("stat-subs").textContent = crops.length;
+          listEl.innerHTML = crops.slice(0, 10).map(c => `
+            <div class="history-item">
+              <span>🌿 ${c.crop}</span>
+              <span style="color:var(--text-muted);font-size:12px;">${new Date(c.created).toLocaleDateString()}</span>
+            </div>
+          `).join("");
+        } else {
+          listEl.innerHTML = `<div style="color:var(--text-light);font-size:13px;">
+            No crop history yet. Use the AI Chatbot to discuss crops — they'll be saved here!
+          </div>`;
+          document.getElementById("stat-subs").textContent = "0";
+          document.getElementById("stat-crop").textContent = "None";
+        }
+      } catch (_) {
+        document.getElementById("crop-history-list").innerHTML =
+          `<div class="error-msg">Could not load crop history.</div>`;
+      }
+    }
+  });
+
+  function logout() { localStorage.clear(); window.location.href = "/"; }
+</script>
+</body>
+</html>
